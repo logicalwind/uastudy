@@ -44,20 +44,25 @@
         
         .empty-state { text-align: center; color: #666; font-style: italic; padding: 20px 0; }
 
-        /* NEW: Mobile-Specific Optimizations */
+      /* NEW: Mobile-Specific Optimizations */
         @media (max-width: 600px) {
-            body { padding: 15px 10px; }
-            .study-box { padding: 20px 15px; }
-            .question-ukr { font-size: 1.15rem; }
-            .option-btn { padding: 12px; font-size: 1rem; }
+            body { padding: 10px 5px; }
+            .header h1 { font-size: 1.5rem; }
+            .header p { font-size: 0.85rem; }
+            
+            .study-box { padding: 15px 10px; }
+            .question-ukr { font-size: 1rem; margin-bottom: 10px; }
+            .eng-zone { padding: 10px; font-size: 0.9rem; margin-bottom: 15px; }
+            .option-btn { padding: 10px; font-size: 0.9rem; }
+            .opt-eng-reveal { font-size: 0.8rem; }
             
             /* Stack the dropdown and shuffle button on very small screens */
-            .controls { flex-direction: column; gap: 10px; }
-            select.filter-dropdown, button.shuffle-btn { width: 100%; justify-content: center; }
+            .controls { flex-direction: column; gap: 10px; margin-bottom: 10px; }
+            select.filter-dropdown, button.shuffle-btn { width: 100%; justify-content: center; padding: 10px; }
             
             /* Stretch navigation buttons for easier thumb-tapping */
-            .nav-buttons { justify-content: space-between; }
-            button.nav-ctrl { flex-grow: 1; margin: 0 5px; }
+            .nav-buttons { justify-content: space-between; margin-top: 20px; }
+            button.nav-ctrl { flex-grow: 1; margin: 0 5px; padding: 10px 15px; font-size: 0.9rem; }
         }
     </style>
 </head>
@@ -3385,20 +3390,32 @@
         document.getElementById('qEngZone').classList.remove('revealed');
         counter.innerText = `${index + 1} / ${activeBank.length}`;
         
-        const optionsContainer = document.getElementById('options');
+       const optionsContainer = document.getElementById('options');
         optionsContainer.innerHTML = '';
         
-        item.options.forEach((opt, i) => {
+        // NEW: Create an array of the option indexes [0, 1, 2, 3] and shuffle it
+        let indices = Array.from({ length: item.options.length }, (_, i) => i);
+        for (let i = indices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+        
+        // NEW: Create the buttons using the randomized index order
+        indices.forEach(originalIndex => {
+            const opt = item.options[originalIndex];
             const btn = document.createElement('button');
             btn.className = 'option-btn';
             btn.innerHTML = `<span class="opt-text">${opt}</span><span class="icon"></span>`;
-            btn.onclick = () => checkAnswer(btn, i, item.correct);
+            
+            // Pass the original index so it still knows which one is correct!
+            btn.onclick = () => checkAnswer(btn, originalIndex, item.correct);
             optionsContainer.appendChild(btn);
         });
     }
 
     function checkAnswer(btn, selectedIndex, correctIndex) {
-        if (answered && btn.className.includes('correct')) return;
+        // Prevent clicking if the question is already answered or the button is disabled
+        if (answered || btn.classList.contains('disabled')) return; 
 
         if (selectedIndex === correctIndex) {
             btn.classList.add('correct');
@@ -3411,12 +3428,15 @@
             }
 
             answered = true;
-            document.querySelectorAll('.option-btn').forEach((b, idx) => {
-                if (idx !== correctIndex) b.classList.add('disabled');
+            
+            // NEW: Disable all other buttons by comparing the element itself
+            document.querySelectorAll('.option-btn').forEach(b => {
+                if (b !== btn) b.classList.add('disabled');
             });
         } else {
             btn.classList.add('wrong');
             btn.querySelector('.icon').innerText = '✖';
+            btn.classList.add('disabled'); // Grey out the wrong answer they just clicked
         }
     }
 
